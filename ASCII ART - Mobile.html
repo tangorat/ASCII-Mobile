@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#00050f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ASCII">
+<link id="pwa-manifest" rel="manifest">
+<title>ASCII</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#00050f;--bg2:#000a1a;--bg3:#000d1f;
+  --b:#001a3a;--b2:#0055aa;
+  --ac:#44aaff;--mu:#003a6e;--tx:#44aaff;--txd:#0055aa;
+  --nav-h:36px;--panel-w:280px;
+  --display-h:50vh;
+  --fx:#ff8844;--motion:#44aaff;--colour:#cc44ff;
+  --sab:env(safe-area-inset-bottom,0px);
+  --sat:env(safe-area-inset-top,0px);
+}
+body.th-phosphor{--bg:#020f02;--bg2:#041504;--bg3:#061b06;--b:#0a2a0a;--b2:#165016;--ac:#39ff14;--mu:#1a6010;--tx:#39ff14;--txd:#165016;}
+body.th-ember{--bg:#0f0800;--bg2:#1a0e00;--bg3:#221200;--b:#2a1a00;--b2:#4a3000;--ac:#ffaa00;--mu:#805000;--tx:#ffaa00;--txd:#4a3000;}
+body.th-violet{--bg:#08000f;--bg2:#100018;--bg3:#160020;--b:#200030;--b2:#500080;--ac:#cc44ff;--mu:#602080;--tx:#cc44ff;--txd:#500080;}
+
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font-family:'Courier New',monospace;}
+
+/* ── DISPLAY (portrait: fixed top half) ── */
+#displayWrap{
+  position:fixed;top:0;left:0;right:0;
+  height:var(--display-h);
+  padding-top:var(--sat);
+  background:var(--bg);overflow:hidden;
+}
+#display{display:block;width:100%;height:100%;}
+@media(orientation:landscape){
+  #displayWrap{top:0;left:0;bottom:0;right:var(--panel-w);height:auto;padding-top:0;}
+}
+
+/* ── STATUS OVERLAY (bottom edge of display) ── */
+#statusBar{
+  position:fixed;left:0;right:0;
+  top:calc(var(--sat) + var(--display-h) - 20px);
+  height:20px;
+  background:rgba(0,5,15,0.6);
+  display:flex;align-items:center;gap:5px;padding:0 8px;
+  pointer-events:none;z-index:9;
+}
+#statusBar .slot-chip{
+  font-size:7px;letter-spacing:0.5px;padding:1px 5px;border-radius:2px;
+  border:1px solid currentColor;opacity:0.35;white-space:nowrap;flex-shrink:0;
+}
+#statusBar .slot-chip.active{opacity:0.9;}
+#statusBar .slot-chip.slot-a{color:var(--fx);}
+#statusBar .slot-chip.slot-b{color:var(--motion);}
+#statusBar .slot-chip.slot-c{color:var(--colour);}
+#statusBar .fps-chip{margin-left:auto;font-size:7px;letter-spacing:0.5px;color:var(--mu);}
+@media(orientation:landscape){#statusBar{display:none;}}
+
+/* ── TAB STRIP (portrait: below display) ── */
+#nav{
+  position:fixed;left:0;right:0;
+  top:var(--display-h);
+  height:var(--nav-h);
+  background:var(--bg2);border-bottom:1px solid var(--b);
+  display:flex;z-index:20;
+}
+.nb{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  background:none;border:none;border-right:1px solid var(--b);cursor:pointer;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:9px;letter-spacing:2px;
+  padding:0;transition:color .1s,background .1s;
+}
+.nb:last-child{border-right:none;}
+.nb svg{display:none;}
+.nb.active{color:var(--ac);background:var(--bg3);}
+.nb:active{color:var(--ac);}
+@media(orientation:landscape){#nav{display:none;}}
+
+/* ── FLOAT BUTTONS (portrait: top-right of display) ── */
+#floatBtns{
+  position:fixed;right:10px;
+  top:calc(var(--sat) + 8px);
+  display:flex;flex-direction:column;gap:6px;z-index:15;
+}
+@media(orientation:landscape){
+  #floatBtns{top:auto;bottom:12px;right:calc(var(--panel-w) + 12px);}
+}
+.fbtn{
+  width:34px;height:34px;border-radius:50%;
+  background:rgba(0,5,15,0.6);border:1px solid var(--b2);
+  color:var(--ac);font-size:13px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.fbtn:active{background:var(--b2);}
+
+/* ── BACKDROP (landscape only) ── */
+#backdrop{display:none;}
+
+/* ── CONTENT PANELS (portrait: fill space below tab strip) ── */
+.sheet{
+  position:fixed;left:0;right:0;
+  top:calc(var(--display-h) + var(--nav-h));
+  bottom:var(--sab);
+  background:var(--bg2);
+  border-top:1px solid var(--b);
+  display:none;flex-direction:column;
+  overflow:hidden;z-index:10;
+}
+.sheet.open{display:flex;}
+.sheet-handle{display:none;}
+.sheet-title{display:none;}
+.sheet-body{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:0 12px 16px;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  -webkit-overflow-scrolling:touch;
+}
+.sheet-body::-webkit-scrollbar{display:none;}
+
+/* ── LANDSCAPE PANEL ── */
+@media(orientation:landscape){
+  .sheet{
+    position:fixed;top:40px;right:0;bottom:0;left:auto;
+    width:var(--panel-w);border-left:1px solid var(--b);
+    border-top:none;display:none;
+  }
+  .sheet.ls-active{display:flex;}
+  #lsNav{
+    position:fixed;top:0;right:0;width:var(--panel-w);
+    height:40px;background:var(--bg3);border-left:1px solid var(--b);
+    border-bottom:1px solid var(--b);
+    display:flex;z-index:31;
+  }
+  #lsNav .lnb{
+    flex:1;background:none;border:none;border-right:1px solid var(--b);
+    color:var(--mu);font-family:'Courier New',monospace;font-size:8px;
+    letter-spacing:1px;cursor:pointer;padding:0;
+  }
+  #lsNav .lnb:last-child{border-right:none;}
+  #lsNav .lnb.active{color:var(--ac);background:var(--bg2);}
+}
+#lsNav{display:none;}
+@media(orientation:landscape){#lsNav{display:flex;}}
+
+/* ── SECTION HEADERS ── */
+.sh{font-size:8px;letter-spacing:2.5px;color:var(--mu);margin:14px 0 8px;display:flex;align-items:center;gap:8px;}
+.sh::after{content:'';flex:1;height:1px;background:var(--b);}
+
+/* ── CONTROLS ── */
+.ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.ctrl-row label{font-size:9px;letter-spacing:1.5px;color:var(--mu);min-width:64px;flex-shrink:0;}
+.ctrl-row input[type=range]{flex:1;accent-color:var(--ac);cursor:pointer;height:28px;}
+.ctrl-row select{
+  flex:1;background:var(--bg);border:1px solid var(--b);border-radius:4px;
+  color:var(--tx);font-family:'Courier New',monospace;font-size:10px;
+  padding:6px 8px;color-scheme:dark;
+}
+.ctrl-row .val{font-size:10px;color:var(--txd);min-width:30px;max-width:38px;text-align:right;white-space:nowrap;overflow:hidden;}
+
+/* ── EFFECT CARDS (EFX tab) ── */
+.eff-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:4px;}
+.eff-card{
+  background:var(--bg);border:1px solid var(--b);border-radius:5px;
+  padding:9px 6px;cursor:pointer;text-align:center;
+  font-size:8px;letter-spacing:1px;color:var(--mu);
+  transition:border-color .1s,color .1s,background .1s;
+  position:relative;min-height:32px;display:flex;align-items:center;justify-content:center;
+}
+.eff-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  border-radius:5px 0 0 5px;background:transparent;
+}
+.eff-card.eff-active{border-color:var(--ac);color:var(--ac);}
+.eff-card.eff-active::before{background:var(--ac);}
+.eff-card:active{opacity:0.7;}
+/* Compact settings section at bottom of input tab */
+.set-section{border-top:1px solid var(--b);margin-top:14px;padding-top:12px;}
+
+/* ── EFFECT CARDS (AUTO tab) ── */
+.cat-label{font-size:8px;letter-spacing:2px;margin:12px 0 6px;display:flex;align-items:center;gap:6px;}
+.cat-label::after{content:'';flex:1;height:1px;}
+.cat-fx .cat-label,.cat-fx .cat-label::after{color:var(--fx);background:var(--fx);}
+.cat-motion .cat-label,.cat-motion .cat-label::after{color:var(--motion);background:var(--motion);}
+.cat-colour .cat-label,.cat-colour .cat-label::after{color:var(--colour);background:var(--colour);}
+.fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.fx-card{
+  background:var(--bg);border:1px solid var(--b);border-radius:5px;
+  padding:8px 6px;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:9px;letter-spacing:1px;color:var(--mu);
+  transition:border-color .1s,color .1s;position:relative;
+  min-height:36px;
+}
+.fx-card::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  border-radius:5px 0 0 5px;background:transparent;transition:background .1s;
+}
+.fx-card.slot-a{border-color:var(--fx);color:var(--fx);}
+.fx-card.slot-a::before{background:var(--fx);}
+.fx-card.slot-b{border-color:var(--motion);color:var(--motion);}
+.fx-card.slot-b::before{background:var(--motion);}
+.fx-card.slot-c{border-color:var(--colour);color:var(--colour);}
+.fx-card.slot-c::before{background:var(--colour);}
+.fx-card:active{border-color:var(--b2);}
+.fx-card .card-icon{flex-shrink:0;opacity:.45;}
+.fx-card.slot-a .card-icon,.fx-card.slot-b .card-icon,.fx-card.slot-c .card-icon{opacity:.85;}
+.cat-fx .fx-card .card-icon{color:var(--fx);}
+.cat-motion .fx-card .card-icon{color:var(--motion);}
+.cat-colour .fx-card .card-icon{color:var(--colour);}
+
+/* ── ABC SLOT CONTROLS ── */
+.abc-row{display:flex;gap:6px;margin-bottom:12px;}
+.abc-slot{
+  flex:1;background:var(--bg);border:1px solid var(--b);border-radius:6px;
+  padding:8px 6px;text-align:center;cursor:pointer;
+  transition:border-color .15s;
+}
+.abc-slot.active-a{border-color:var(--fx);}
+.abc-slot.active-b{border-color:var(--motion);}
+.abc-slot.active-c{border-color:var(--colour);}
+.abc-slot .slot-letter{font-size:14px;letter-spacing:2px;}
+.abc-slot.active-a .slot-letter{color:var(--fx);}
+.abc-slot.active-b .slot-letter{color:var(--motion);}
+.abc-slot.active-c .slot-letter{color:var(--colour);}
+.abc-slot .slot-count{font-size:8px;letter-spacing:1px;color:var(--mu);margin-top:2px;}
+.abc-slot .slot-timer{font-size:8px;color:var(--mu);margin-top:3px;}
+.abc-slot .timer-row{display:flex;align-items:center;gap:4px;margin-top:4px;}
+.abc-slot .timer-row input{width:100%;accent-color:var(--ac);}
+.abc-play{
+  display:flex;align-items:center;justify-content:center;
+  width:28px;height:28px;border-radius:50%;
+  border:1px solid var(--b);background:var(--bg);
+  color:var(--mu);font-size:11px;cursor:pointer;
+  flex-shrink:0;margin-top:4px;
+}
+.abc-play.running{border-color:currentColor;color:inherit;}
+
+/* ── INPUT TAB ── */
+.src-btn{
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg);border:1px solid var(--b);border-radius:6px;
+  padding:12px;cursor:pointer;margin-bottom:8px;width:100%;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:10px;letter-spacing:1.5px;
+  transition:border-color .15s,color .15s;
+}
+.src-btn:active,.src-btn:hover{border-color:var(--ac);color:var(--ac);}
+.src-btn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;flex-shrink:0;}
+.src-btn.active{border-color:var(--ac);color:var(--ac);}
+.src-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.src-preview{
+  width:100%;aspect-ratio:16/9;object-fit:cover;
+  border:1px solid var(--b);border-radius:5px;margin-bottom:10px;
+  display:none;background:var(--bg);
+}
+.cam-controls{
+  display:flex;gap:6px;margin-bottom:10px;
+}
+.cam-btn{
+  flex:1;background:var(--bg);border:1px solid var(--b);border-radius:5px;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:9px;letter-spacing:1px;
+  padding:8px;cursor:pointer;text-align:center;transition:border-color .15s,color .15s;
+}
+.cam-btn:active,.cam-btn.active{border-color:var(--ac);color:var(--ac);}
+
+/* ── FX TAB ── */
+.charset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px;}
+.cs-btn{
+  background:var(--bg);border:1px solid var(--b);border-radius:4px;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:8px;letter-spacing:1px;
+  padding:7px 4px;cursor:pointer;text-align:center;transition:border-color .15s,color .15s;
+}
+.cs-btn.active{border-color:var(--ac);color:var(--ac);}
+
+/* ── SETTINGS TAB ── */
+.theme-row{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;}
+.theme-btn{
+  background:var(--bg);border:1px solid var(--b);border-radius:4px;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:8px;letter-spacing:1px;
+  padding:7px 10px;cursor:pointer;transition:border-color .15s,color .15s;
+}
+.theme-btn.active{border-color:var(--ac);color:var(--ac);}
+.fps-row{display:flex;gap:5px;margin-bottom:12px;}
+.fps-btn{
+  flex:1;background:var(--bg);border:1px solid var(--b);border-radius:4px;
+  color:var(--mu);font-family:'Courier New',monospace;font-size:9px;letter-spacing:1px;
+  padding:8px;cursor:pointer;text-align:center;transition:border-color .15s,color .15s;
+}
+.fps-btn.active{border-color:var(--ac);color:var(--ac);}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;top:calc(var(--sat) + 16px);left:50%;transform:translateX(-50%) translateY(-20px);
+  background:var(--bg3);border:1px solid var(--b2);border-radius:6px;
+  padding:8px 16px;font-size:9px;letter-spacing:2px;color:var(--ac);
+  z-index:100;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ── NO SOURCE PROMPT ── */
+#noSource{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;
+  pointer-events:none;
+}
+#noSource .ns-icon{font-size:32px;opacity:.2;}
+#noSource .ns-text{font-size:9px;letter-spacing:2px;color:var(--mu);text-align:center;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--b2);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- ── Hidden processing elements ── -->
+<video id="camFeed" autoplay muted playsinline style="display:none"></video>
+<video id="videoFeed" muted playsinline loop style="display:none"></video>
+<canvas id="srcCanvas" style="display:none"></canvas>
+
+<!-- ── Main display ── -->
+<div id="displayWrap">
+  <canvas id="display"></canvas>
+  <div id="noSource">
+    <div class="ns-icon">▓</div>
+    <div class="ns-text">TAP INPUT TO BEGIN</div>
+  </div>
+</div>
+
+<!-- ── Status bar ── -->
+<div id="statusBar">
+  <div class="slot-chip slot-a" id="chipA">A: —</div>
+  <div class="slot-chip slot-b" id="chipB">B: —</div>
+  <div class="slot-chip slot-c" id="chipC">C: —</div>
+  <div class="fps-chip" id="fpsDisplay">30fps</div>
+</div>
+
+<!-- ── Floating buttons ── -->
+<div id="floatBtns">
+  <div class="fbtn" id="btnCamFlip" title="Flip camera" style="display:none">⟲</div>
+  <div class="fbtn" id="btnFullscreen" title="Fullscreen">⛶</div>
+</div>
+
+<!-- ── Landscape tab strip ── -->
+<div id="lsNav">
+  <button class="lnb active" data-tab="input">IN</button>
+  <button class="lnb" data-tab="auto">AUTO</button>
+  <button class="lnb" data-tab="fx">FX</button>
+  <button class="lnb" data-tab="efx">EFX</button>
+</div>
+
+<!-- ── Tab strip (portrait) ── -->
+<nav id="nav">
+  <button class="nb active" data-tab="input">INPUT</button>
+  <button class="nb" data-tab="auto">AUTO</button>
+  <button class="nb" data-tab="fx">FX</button>
+  <button class="nb" data-tab="efx">EFX</button>
+</nav>
+
+<!-- ── Sheet: INPUT ── -->
+<div class="sheet" id="sh-input">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">INPUT</div>
+  <div class="sheet-body">
+
+    <div class="sh">CAMERA</div>
+    <div class="cam-controls">
+      <button class="cam-btn" id="camStartBtn" onclick="startCamera()">▶ START</button>
+      <button class="cam-btn" id="camFaceBtn" onclick="flipCamera()">⟲ FLIP</button>
+      <button class="cam-btn" id="camStopBtn" onclick="stopCamera()" style="display:none">■ STOP</button>
+    </div>
+
+    <div class="sh">PHOTO / VIDEO</div>
+    <label class="src-btn" style="position:relative">
+      <svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="12" rx="2"/><circle cx="10" cy="11" r="3"/><path d="M7 5l1-2h4l1 2"/></svg>
+      LOAD PHOTO
+      <input type="file" accept="image/*" onchange="loadImage(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+    </label>
+    <label class="src-btn" style="position:relative">
+      <svg viewBox="0 0 20 20"><rect x="2" y="4" width="12" height="12" rx="1.5"/><path d="M14 8l4-2v8l-4-2"/></svg>
+      LOAD VIDEO
+      <input type="file" accept="video/*" onchange="loadVideo(this)" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+    </label>
+
+    <img id="srcPreviewImg" class="src-preview">
+    <video id="srcPreviewVid" class="src-preview" muted loop></video>
+
+    <div class="sh">EXPORT</div>
+    <button class="src-btn" onclick="doScreenshot()">
+      <svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M7 10l2 2 4-4"/></svg>
+      SAVE SCREENSHOT
+    </button>
+    <button class="src-btn" id="btnRecord" onclick="toggleRecord()">
+      <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="currentColor" stroke="none" opacity=".7"/><circle cx="10" cy="10" r="8"/></svg>
+      RECORD CLIP
+    </button>
+
+    <!-- ── SETTINGS (collapsed at bottom of input) ── -->
+    <div class="set-section">
+      <div class="sh">SETTINGS</div>
+
+      <div class="sh" style="margin-top:4px">THEME</div>
+      <div class="theme-row" id="themeRow">
+        <button class="theme-btn active" onclick="setTheme('void',this)">VOID</button>
+        <button class="theme-btn" onclick="setTheme('phosphor',this)">PHOSPHOR</button>
+        <button class="theme-btn" onclick="setTheme('ember',this)">EMBER</button>
+        <button class="theme-btn" onclick="setTheme('violet',this)">VIOLET</button>
+      </div>
+
+      <div class="sh">FRAME RATE</div>
+      <div class="fps-row">
+        <button class="fps-btn" onclick="setFps(60,this)">60fps</button>
+        <button class="fps-btn active" onclick="setFps(30,this)">30fps</button>
+        <button class="fps-btn" onclick="setFps(24,this)">24fps</button>
+        <button class="fps-btn" onclick="setFps(15,this)">15fps</button>
+      </div>
+
+      <div class="sh">DISPLAY SIZE</div>
+      <div class="ctrl-row">
+        <label>COLS</label>
+        <input type="range" min="30" max="140" value="80" oninput="S.cols=+this.value;S.convertDirty=true;updateVal(this)">
+        <span class="val">80</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Sheet: AUTO ── -->
+<div class="sheet" id="sh-auto">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">AUTO SEQUENCER</div>
+  <div class="sheet-body">
+
+    <div class="abc-row" id="abcRow"></div>
+
+    <div class="sh">FX</div>
+    <div class="cat-fx">
+      <div class="fx-grid" id="fxGrid-fx"></div>
+    </div>
+
+    <div class="sh">MOTION</div>
+    <div class="cat-motion">
+      <div class="fx-grid" id="fxGrid-motion"></div>
+    </div>
+
+    <div class="sh">COLOUR</div>
+    <div class="cat-colour">
+      <div class="fx-grid" id="fxGrid-colour"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Sheet: FX ── -->
+<div class="sheet" id="sh-fx">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">EFFECTS</div>
+  <div class="sheet-body">
+
+    <div class="sh">CHARSET</div>
+    <div class="charset-grid" id="charsetGrid"></div>
+
+    <div class="sh">CONTROLS</div>
+    <div class="ctrl-row">
+      <label>BRIGHT</label>
+      <input type="range" min="0" max="200" value="100" oninput="S.brightness=this.value/100;S.convertDirty=true;updateVal(this)">
+      <span class="val" data-pct>1.0</span>
+    </div>
+    <div class="ctrl-row">
+      <label>CONTRAST</label>
+      <input type="range" min="0" max="300" value="100" oninput="S.contrast=this.value/100;S.convertDirty=true;updateVal(this)">
+      <span class="val" data-pct>1.0</span>
+    </div>
+    <div class="ctrl-row">
+      <label>DENSITY</label>
+      <input type="range" min="50" max="200" value="100" oninput="S.density=this.value/100;S.convertDirty=true;updateVal(this)">
+      <span class="val" data-pct>1.0</span>
+    </div>
+    <div class="ctrl-row">
+      <label>HUE</label>
+      <input type="range" min="0" max="360" value="0" oninput="S.hue=+this.value;S.convertDirty=true;updateVal(this)">
+      <span class="val">0</span>
+    </div>
+    <div class="sh">DITHERING</div>
+    <div class="ctrl-row">
+      <label>DITHER</label>
+      <select onchange="S.dither=this.value;S.convertDirty=true;">
+        <option value="none">NONE</option>
+        <option value="fs">FLOYD-STEINBERG</option>
+      </select>
+    </div>
+
+    <div class="sh">EDGE DETECT</div>
+    <div class="ctrl-row">
+      <label>EDGES</label>
+      <select onchange="S.edgeMode=this.value==='1';S.convertDirty=true;">
+        <option value="0">OFF</option>
+        <option value="1">ON (SOBEL)</option>
+      </select>
+    </div>
+
+    <div class="sh">COLOR MODE</div>
+    <div class="ctrl-row">
+      <label>MODE</label>
+      <select onchange="S.colorMode=this.value;S.convertDirty=true;">
+        <option value="full">FULL COLOR</option>
+        <option value="mono">MONOCHROME</option>
+        <option value="duotone">DUOTONE</option>
+        <option value="hue">HUE SHIFT</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <label>MAIN COL</label>
+      <input type="color" value="#44aaff" oninput="S.priColor=hexToRgb(this.value);S.convertDirty=true;" style="flex:1;height:32px;background:none;border:1px solid var(--b);border-radius:4px;cursor:pointer;">
+    </div>
+
+    <div class="sh">ANIMATION FX</div>
+    <div class="ctrl-row">
+      <label>FX</label>
+      <select onchange="S.fxMode=this.value;">
+        <option value="none">NONE</option>
+        <option value="breathe">BREATHE</option>
+        <option value="colourwave">COLOUR WAVE</option>
+        <option value="noise">NOISE FIELD</option>
+        <option value="glowpulse">GLOW PULSE</option>
+        <option value="chromatic">CHROMATIC AB</option>
+        <option value="scanline">SCANLINE</option>
+        <option value="vignette">VIGNETTE</option>
+        <option value="glitch">GLITCH</option>
+        <option value="galaxy">GALAXY</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <label>SPEED</label>
+      <input type="range" min="10" max="300" value="100" oninput="S.speedMult=this.value/100;updateVal(this)">
+      <span class="val" data-pct>1.0</span>
+    </div>
+    <div style="font-size:8px;letter-spacing:1px;color:var(--mu);padding:4px 0 8px;">MIRROR · INVERT · COLOUR MODE → EFX TAB</div>
+
+  </div>
+</div>
+
+<!-- ── Sheet: EFFECTS ── -->
+<div class="sheet" id="sh-efx">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">EFFECTS</div>
+  <div class="sheet-body">
+
+    <div class="sh">ANIMATION FX</div>
+    <div class="eff-grid" id="effGrid-anim"></div>
+
+    <div class="sh">MIRROR</div>
+    <div class="eff-grid" id="effGrid-mirror"></div>
+
+    <div class="sh">COLOUR MODE</div>
+    <div class="eff-grid" id="effGrid-colmode"></div>
+
+    <div class="sh">INVERT / OVERSCAN</div>
+    <div class="eff-grid" id="effGrid-misc"></div>
+
+    <div class="sh">SEPIA</div>
+    <div class="ctrl-row">
+      <label>AMOUNT</label>
+      <input type="range" min="0" max="100" value="0" oninput="S.sepia=this.value/100;S.convertDirty=true;updateVal(this)">
+      <span class="val" data-pct>0.0</span>
+    </div>
+
+  </div>
+</div>
+
+<div id="backdrop" onclick="closeSheet()"></div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  source:null, sourceType:null,
+  camStream:null, camFacing:'environment',
+  cols:80, fontSize:8,
+  charset:'normal',
+  brightness:1, contrast:1, density:1,
+  hue:0, invert:false,
+  mirror:'none',
+  colorMode:'full',
+  priColor:[68,170,255], secColor:[255,136,68],
+  sepia:0,
+  fxMode:'none', fxTime:0, speedMult:1,
+  dither:'none',   // 'none' | 'fs' (Floyd-Steinberg)
+  edgeMode:false,  // overlay edge detection
+  overscan:0,      // 0=off, positive = zoom-out % (0.05–0.25)
+  fps:30, lastFrame:0, animId:null,
+  convertDirty:false,
+  // ABC sequencer
+  slots:{A:[],B:[],C:[]},
+  secs:{A:5,B:15,C:30},
+  running:{A:false,B:false,C:false},
+  timers:{A:null,B:null,C:null},
+  countdown:{A:0,B:0,C:0},
+  // Recording
+  recorder:null, recChunks:[],
+};
+
+// ═══════════════════════════════════════════════════════════
+// CHARSETS
+// ═══════════════════════════════════════════════════════════
+const CHARSETS = {
+  'normal':   " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
+  'grayscale':"$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\\|()1{}[]?-_+~<>i!lI;:,\"^`'. ",
+  'minimal':  ' .:-=+*#%@',
+  'blocks':   ' ░▒▓█',
+  'bars':     ' ▏▎▍▌▋▊▉█',
+  'heights':  ' ▁▂▃▄▅▆▇█',
+  'circles':  ' ◌○◍◎●',
+  'quadrant': ' ▖▗▘▙▚▛▜▝▞▟█',
+  'boxfill':  ' □▣▤▥▦▧▨▩■',
+  'halves':   ' ◐◑◒◓●',
+  'alpha':    ' abcdefghijklmnopqrstuvwxyz',
+  'numeric':  ' 9876543210',
+  'binary':   ' 01',
+  'math':     ' +-*/=÷×∑∫∂∇',
+  'arrows':   ' ·←↑→↓↔↕',
+  'dots':     ' ·∙•●',
+  'matrix':   ' ｦｱｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ',
+  'braille':  ' ⠁⠂⠃⠄⠅⠆⠇⠈⠉⠊⠋⠌⠍⠎⠏⠐⠑⠒⠓⠔⠕⠖⠗⠘⠙⠚⠛⠜⠝⠞⠟⠠⠡⠢⠣⠤⠥⠦⠧⠨⠩⠪⠫⠬⠭⠮⠯',
+  'kanji':    ' 一二三四五六七八九十百千万円年月日時分秒',
+  'bw':       ' █',
+  'checker':  ' ▚▞█',
+  'typewrite':' .,:;itIl1LJfjr!?)(|/\\tTFEXH#MW@',
+};
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function lerp(a,b,t){return a+(b-a)*t;}
+function randFrom(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function randInt(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function hexToRgb(h){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return[r,g,b];}
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');}
+
+function hueRotate(r,g,b,deg){
+  const rad=deg*Math.PI/180;
+  const cos=Math.cos(rad),sin=Math.sin(rad);
+  const nr=clamp((0.213+cos*0.787-sin*0.213)*r+(0.715-cos*0.715-sin*0.715)*g+(0.072-cos*0.072+sin*0.928)*b,0,255);
+  const ng=clamp((0.213-cos*0.213+sin*0.143)*r+(0.715+cos*0.285+sin*0.140)*g+(0.072-cos*0.072-sin*0.283)*b,0,255);
+  const nb=clamp((0.213-cos*0.213-sin*0.787)*r+(0.715-cos*0.715+sin*0.715)*g+(0.072+cos*0.928+sin*0.072)*b,0,255);
+  return[nr,ng,nb];
+}
+
+let toastTimer=null;
+function toast(msg,ms=1800){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),ms);
+}
+
+function updateVal(inp){
+  const row=inp.closest('.ctrl-row');if(!row)return;
+  const vEl=row.querySelector('.val');if(!vEl)return;
+  const raw=+inp.value;
+  // data-pct attr means the slider stores value*100 internally → show divided
+  if(vEl.dataset.pct!==undefined) vEl.textContent=(raw/100).toFixed(1);
+  else vEl.textContent=raw;
+}
+
+// ═══════════════════════════════════════════════════════════
+// DISPLAY SIZING
+// ═══════════════════════════════════════════════════════════
+function resizeDisplay(){
+  const canvas=document.getElementById('display');
+  const wrap=document.getElementById('displayWrap');
+  // Use actual rendered size (clientWidth/Height accounts for padding-top safe area)
+  const w=wrap.clientWidth;
+  const h=wrap.clientHeight;
+  if(w>0&&h>0){canvas.width=w;canvas.height=h;}
+  S.convertDirty=true;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CONVERSION ENGINE
+// ═══════════════════════════════════════════════════════════
+function doConvert(){
+  const src=S.source;
+  if(!src)return;
+  const outCanvas=document.getElementById('display');
+  const ow=outCanvas.width,oh=outCanvas.height;
+  if(ow<=0||oh<=0)return;
+
+  // Sample grid size from cols setting
+  const cols=S.cols;
+  const charAspect=0.55; // Courier New ~w/h
+  const cellW=ow/cols;
+  const cellH=cellW/charAspect;
+  const rows=Math.max(1,Math.floor(oh/cellH));
+
+  // Draw to sampling canvas
+  const sc=document.getElementById('srcCanvas');
+  sc.width=cols; sc.height=rows;
+  const sctx=sc.getContext('2d');
+  sctx.save();
+
+  // Mirror
+  let tx=0,ty=0,sx=1,sy=1;
+  if(S.mirror==='h'||S.mirror==='hv'){tx=cols;sx=-1;}
+  if(S.mirror==='v'||S.mirror==='hv'){ty=rows;sy=-1;}
+  if(S.mirror==='quad'){
+    // Draw in 4 quadrants
+    for(let qx=0;qx<2;qx++){for(let qy=0;qy<2;qy++){
+      sctx.save();
+      sctx.translate(qx*(cols/2),qy*(rows/2));
+      sctx.scale(qx?-1:1,qy?-1:1);
+      sctx.translate(qx?-(cols/2):0,qy?-(rows/2):0);
+      sctx.filter=`brightness(${S.brightness}) contrast(${S.contrast}) sepia(${S.sepia||0})`;
+      sctx.drawImage(src,0,0,cols/2,rows/2);
+      sctx.restore();
+    }}
+  } else {
+    sctx.translate(tx,ty);sctx.scale(sx,sy);
+    sctx.filter=`brightness(${S.brightness}) contrast(${S.contrast}) sepia(${S.sepia||0})`;
+    if(S.overscan>0){
+      // Crop centre region → natural zoom-in / overscan look
+      const sw=src.videoWidth||src.naturalWidth||cols;
+      const sh=src.videoHeight||src.naturalHeight||rows;
+      const cx=sw*S.overscan/2, cy=sh*S.overscan/2;
+      const cw=sw*(1-S.overscan), ch=sh*(1-S.overscan);
+      sctx.drawImage(src,cx,cy,cw,ch,0,0,cols,rows);
+    } else {
+      sctx.drawImage(src,0,0,cols,rows);
+    }
+  }
+  sctx.restore();
+
+  const imgData=sctx.getImageData(0,0,cols,rows);
+  const chars=CHARSETS[S.charset]||CHARSETS['normal'];
+  const t=S.fxTime;
+
+  // ── Optional Floyd-Steinberg dithering pre-pass on luminance ──
+  let lumBuf=null;
+  if(S.dither==='fs'){
+    lumBuf=new Float32Array(cols*rows);
+    for(let i=0;i<cols*rows;i++){
+      const pi=i*4;
+      let lv=(0.299*imgData.data[pi]+0.587*imgData.data[pi+1]+0.114*imgData.data[pi+2])/255;
+      if(S.invert)lv=1-lv;
+      lumBuf[i]=lv;
+    }
+    // FS pass
+    for(let y2=0;y2<rows;y2++)for(let x2=0;x2<cols;x2++){
+      const i=y2*cols+x2;
+      const oldL=lumBuf[i];
+      const qi=Math.round(oldL*(chars.length-1))/(chars.length-1);
+      const err=oldL-qi;
+      lumBuf[i]=qi;
+      if(x2+1<cols)    lumBuf[i+1]       +=err*7/16;
+      if(y2+1<rows){
+        if(x2-1>=0)    lumBuf[i+cols-1]  +=err*3/16;
+                       lumBuf[i+cols]    +=err*5/16;
+        if(x2+1<cols)  lumBuf[i+cols+1]  +=err*1/16;
+      }
+    }
+  }
+
+  // ── Sobel edge detection (optional overlay) ──
+  let edgeBuf=null;
+  if(S.edgeMode){
+    edgeBuf=new Float32Array(cols*rows);
+    const lget=(ex,ey)=>{
+      if(ex<0||ex>=cols||ey<0||ey>=rows)return 0;
+      const pi=(ey*cols+ex)*4;
+      return(0.299*imgData.data[pi]+0.587*imgData.data[pi+1]+0.114*imgData.data[pi+2])/255;
+    };
+    for(let y2=0;y2<rows;y2++)for(let x2=0;x2<cols;x2++){
+      const gx=-lget(x2-1,y2-1)+lget(x2+1,y2-1)-2*lget(x2-1,y2)+2*lget(x2+1,y2)-lget(x2-1,y2+1)+lget(x2+1,y2+1);
+      const gy=-lget(x2-1,y2-1)-2*lget(x2,y2-1)-lget(x2+1,y2-1)+lget(x2-1,y2+1)+2*lget(x2,y2+1)+lget(x2+1,y2+1);
+      edgeBuf[y2*cols+x2]=Math.min(1,Math.sqrt(gx*gx+gy*gy)*3);
+    }
+  }
+
+  // Render
+  const ctx=outCanvas.getContext('2d');
+  ctx.clearRect(0,0,ow,oh);
+  const fs=Math.max(4,cellH*0.88);
+  ctx.font=`${fs}px 'Courier New',monospace`;
+  ctx.textBaseline='top';
+
+  for(let y=0;y<rows;y++){
+    for(let x=0;x<cols;x++){
+      const pi=(y*cols+x)*4;
+      let r=imgData.data[pi],g=imgData.data[pi+1],b=imgData.data[pi+2];
+      if(S.invert){r=255-r;g=255-g;b=255-b;}
+
+      // Hue rotation
+      let fr=r,fg=g,fb=b;
+      if(S.hue!==0)[fr,fg,fb]=hueRotate(r,g,b,S.hue);
+
+      // Color mode
+      const lum=(0.299*fr+0.587*fg+0.114*fb)/255;
+      switch(S.colorMode){
+        case'mono':
+          fr=S.priColor[0]*lum;fg=S.priColor[1]*lum;fb=S.priColor[2]*lum;break;
+        case'duotone':
+          fr=lerp(S.secColor[0],S.priColor[0],lum);
+          fg=lerp(S.secColor[1],S.priColor[1],lum);
+          fb=lerp(S.secColor[2],S.priColor[2],lum);break;
+        case'hue':{
+          const hShift=(lum*180);[fr,fg,fb]=hueRotate(fr,fg,fb,hShift);break;}
+      }
+
+      // FX
+      switch(S.fxMode){
+        case'breathe':{
+          const bw=0.65+0.35*Math.sin(t*Math.PI*2);
+          fr*=bw;fg*=bw;fb*=bw;break;}
+        case'colourwave':{
+          const w=Math.sin(t*2+x*0.12+y*0.06)*60;
+          [fr,fg,fb]=hueRotate(fr,fg,fb,w);break;}
+        case'noise':{
+          const n=(Math.sin(x*1.7+t*3)+Math.sin(y*2.3+t*2.1))*0.18;
+          fr=clamp(fr+n*120,0,255);fg=clamp(fg+n*120,0,255);fb=clamp(fb+n*120,0,255);break;}
+        case'glowpulse':{
+          const gp=0.5+0.5*Math.sin(t*Math.PI*2+lum*3);
+          const gl=0.7+0.3*gp;fr*=gl;fg*=gl;fb*=gl;break;}
+        case'chromatic':{
+          const off=Math.round(Math.sin(t*2)*3);
+          const xi=Math.min(x+off,cols-1),xi2=Math.max(x-off,0);
+          const pi2=(y*cols+xi)*4,pi3=(y*cols+xi2)*4;
+          fr=imgData.data[pi2];fb=imgData.data[pi3+2];break;}
+        case'scanline':{
+          const sy=((t*rows*0.5)%rows+rows)%rows;
+          const d=Math.min(Math.abs(y-sy),rows-Math.abs(y-sy));
+          const boost=d<2?0.7:d<4?0.35:0;
+          fr=clamp(fr+boost*200,0,255);fg=clamp(fg+boost*200,0,255);fb=clamp(fb+boost*200,0,255);
+          if(y%2===0){fr*=0.55;fg*=0.55;fb*=0.55;}
+          break;}
+        case'vignette':{
+          const dx=(x/cols-0.5)*2,dy=(y/rows-0.5)*2;
+          const vd=1-clamp(Math.sqrt(dx*dx+dy*dy)*0.8,0,1);
+          const pulse=0.8+0.2*Math.sin(t*Math.PI);
+          const vm=vd*pulse;
+          fr*=vm;fg*=vm;fb*=vm;break;}
+        case'glitch':{
+          // row shift glitch driven by time
+          const glitchSeed=Math.sin(t*7.3+y*0.4)*0.5+0.5;
+          if(glitchSeed>0.85){
+            const shift=Math.round((glitchSeed-0.85)*80-2);
+            const xi2=clamp(x+shift,0,cols-1);
+            const pi2=(y*cols+xi2)*4;
+            fr=imgData.data[pi2];fg=imgData.data[pi2+1];fb=imgData.data[pi2+2];
+          }
+          // occasional char flash
+          if(Math.sin(t*13.1+x*0.7+y*0.3)>0.95){fr=255;fg=fg*0.2;fb=fb*0.2;}
+          break;}
+        case'galaxy':{
+          // Rotating colour sweep from centre
+          const dx2=(x/cols-0.5),dy2=(y/rows-0.5);
+          const ang=Math.atan2(dy2,dx2);
+          const dist=Math.sqrt(dx2*dx2+dy2*dy2);
+          const galHue=(ang/Math.PI*180+t*60)%360;
+          const galPull=Math.pow(1-clamp(dist*1.8,0,1),0.5);
+          const [gr,gg,gb]=hueRotate(fr,fg,fb,galHue*galPull);
+          fr=lerp(fr,gr,0.7);fg=lerp(fg,gg,0.7);fb=lerp(fb,gb,0.7);
+          break;}
+      }
+
+      // Char selection
+      let ci;
+      if(lumBuf){
+        // FS-dithered: lumBuf already quantised to exact char steps — map directly
+        ci=Math.round(clamp(lumBuf[y*cols+x],0,1)*(chars.length-1));
+      } else {
+        const charLum=(0.299*(S.invert?255-r:r)+0.587*(S.invert?255-g:g)+0.114*(S.invert?255-b:b))/255;
+        ci=Math.floor(Math.pow(clamp(charLum,0,1),1/Math.max(0.1,S.density))*(chars.length-1));
+      }
+      let ch=chars[ci]||' ';
+
+      // Edge mode overlay: override char at strong edges
+      if(edgeBuf){
+        const e=edgeBuf[y*cols+x];
+        if(e>0.4) ch=e>0.75?'█':e>0.6?'▓':'░';
+      }
+
+      ctx.fillStyle=`rgb(${Math.round(clamp(fr,0,255))},${Math.round(clamp(fg,0,255))},${Math.round(clamp(fb,0,255))})`;
+      ctx.fillText(ch,x*cellW,y*cellH);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// ANIMATION LOOP
+// ═══════════════════════════════════════════════════════════
+let _fpsMeasure={frames:0,since:0,display:0};
+
+function tick(ts){
+  S.animId=requestAnimationFrame(tick);
+  const interval=1000/S.fps;
+  if(ts-S.lastFrame<interval)return;
+  const dt=(ts-S.lastFrame)/1000;
+  S.lastFrame=ts;
+
+  // Camera / video — always dirty
+  if(S.sourceType==='camera'||S.sourceType==='video') S.convertDirty=true;
+
+  if(S.fxMode!=='none') S.fxTime+=dt*S.speedMult;
+
+  if(S.convertDirty||S.fxMode!=='none'){
+    doConvert();
+    S.convertDirty=false;
+    // Measure actual FPS
+    _fpsMeasure.frames++;
+    if(ts-_fpsMeasure.since>=800){
+      _fpsMeasure.display=Math.round(_fpsMeasure.frames*1000/(ts-_fpsMeasure.since));
+      _fpsMeasure.frames=0;_fpsMeasure.since=ts;
+      const el=document.getElementById('fpsDisplay');
+      if(el)el.textContent=_fpsMeasure.display+'fps';
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CAMERA
+// ═══════════════════════════════════════════════════════════
+async function startCamera(){
+  try{
+    if(S.camStream){S.camStream.getTracks().forEach(t=>t.stop());}
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:S.camFacing,width:{ideal:640},height:{ideal:480}},audio:false
+    });
+    S.camStream=stream;
+    const vid=document.getElementById('camFeed');
+    vid.srcObject=stream;
+    await vid.play();
+    S.source=vid;
+    S.sourceType='camera';
+    document.getElementById('noSource').style.display='none';
+    document.getElementById('btnCamFlip').style.display='flex';
+    document.getElementById('camStopBtn').style.display='';
+    document.getElementById('camStartBtn').style.display='none';
+    toast('CAMERA ON');
+  }catch(e){
+    toast('CAMERA ERROR');
+    console.error(e);
+  }
+}
+
+function flipCamera(){
+  S.camFacing=S.camFacing==='environment'?'user':'environment';
+  startCamera();
+}
+
+function stopCamera(){
+  if(S.camStream){S.camStream.getTracks().forEach(t=>t.stop());S.camStream=null;}
+  S.source=null;S.sourceType=null;
+  document.getElementById('btnCamFlip').style.display='none';
+  document.getElementById('camStopBtn').style.display='none';
+  document.getElementById('camStartBtn').style.display='';
+  document.getElementById('noSource').style.display='flex';
+  toast('CAMERA OFF');
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILE INPUT
+// ═══════════════════════════════════════════════════════════
+function loadImage(inp){
+  if(!inp.files[0])return;
+  const img=new Image();
+  const url=URL.createObjectURL(inp.files[0]);
+  img.onload=()=>{
+    stopCamera();
+    S.source=img;S.sourceType='image';
+    S.convertDirty=true;
+    const prev=document.getElementById('srcPreviewImg');
+    prev.src=url;prev.style.display='block';
+    document.getElementById('srcPreviewVid').style.display='none';
+    document.getElementById('noSource').style.display='none';
+    toast('IMAGE LOADED');
+  };
+  img.src=url;
+}
+
+function loadVideo(inp){
+  if(!inp.files[0])return;
+  stopCamera();
+  const url=URL.createObjectURL(inp.files[0]);
+  const vid=document.getElementById('videoFeed');
+  vid.src=url;vid.play();
+  S.source=vid;S.sourceType='video';
+  const prev=document.getElementById('srcPreviewVid');
+  prev.src=url;prev.style.display='block';
+  document.getElementById('srcPreviewImg').style.display='none';
+  document.getElementById('noSource').style.display='none';
+  toast('VIDEO LOADED');
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════════
+function doScreenshot(){
+  const canvas=document.getElementById('display');
+  canvas.toBlob(blob=>{
+    if(navigator.share){
+      navigator.share({files:[new File([blob],'ascii.png',{type:'image/png'})],title:'ASCII ART'})
+        .catch(()=>downloadBlob(blob,'ascii.png'));
+    } else downloadBlob(blob,'ascii.png');
+  },'image/png');
+}
+
+function downloadBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+
+function toggleRecord(){
+  const btn=document.getElementById('btnRecord');
+  if(S.recorder&&S.recorder.state==='recording'){
+    S.recorder.stop();
+    btn.style.color='';
+    toast('SAVING…');
+  } else {
+    const canvas=document.getElementById('display');
+    const stream=canvas.captureStream(S.fps);
+    S.recChunks=[];
+    const opts=['video/webm;codecs=vp9','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+    if(!opts){toast('RECORD NOT SUPPORTED');return;}
+    S.recorder=new MediaRecorder(stream,{mimeType:opts});
+    S.recorder.ondataavailable=e=>S.recChunks.push(e.data);
+    S.recorder.onstop=()=>{
+      const blob=new Blob(S.recChunks,{type:opts});
+      const ext=opts.includes('mp4')?'mp4':'webm';
+      if(navigator.share){
+        navigator.share({files:[new File([blob],`ascii.${ext}`,{type:opts})],title:'ASCII ART'})
+          .catch(()=>downloadBlob(blob,`ascii.${ext}`));
+      } else downloadBlob(blob,`ascii.${ext}`);
+    };
+    S.recorder.start();
+    btn.style.color='#ff4444';
+    toast('RECORDING…');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTO EFFECTS REGISTRY
+// ═══════════════════════════════════════════════════════════
+const AUTO = {};
+const AUTO_ORDER = {fx:[],motion:[],colour:[]};
+
+function regAuto(id,label,cat,icon,fn){
+  AUTO[id]={id,label,cat,icon,fn,slot:null};
+  AUTO_ORDER[cat].push(id);
+}
+
+// ── FX ──────────────────────────────────────────────────
+regAuto('randAll','RAND ALL','fx',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8Q3 5 7 5H14M12 3l2 2-2 2"/><path d="M17 12Q17 15 13 15H6M8 17l-2-2 2-2"/></svg>`,
+  ()=>{
+    S.charset=randFrom(Object.keys(CHARSETS));
+    S.brightness=0.7+Math.random()*0.6;
+    S.contrast=0.7+Math.random()*0.8;
+    S.hue=Math.random()*360;
+    S.colorMode=randFrom(['full','mono','duotone','hue']);
+    S.fxMode=randFrom(['none','none','breathe','colourwave','noise','glowpulse','scanline','vignette','glitch','galaxy']);
+    S.speedMult=0.4+Math.random()*1.8;
+    S.convertDirty=true;
+    refreshFxUI();
+    toast('RANDOMISED');
+  });
+
+regAuto('shiftOne','SHIFT ONE','fx',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="10" r="3.5"/><path d="M3 10h7M7.5 7.5L11 10l-3.5 2.5"/></svg>`,
+  ()=>{
+    const ops=[
+      ()=>{S.charset=randFrom(Object.keys(CHARSETS));},
+      ()=>{S.hue=(S.hue+30+Math.random()*60)%360;},
+      ()=>{S.brightness=0.6+Math.random()*0.8;},
+      ()=>{S.contrast=0.6+Math.random()*1.2;},
+      ()=>{S.colorMode=randFrom(['full','mono','hue','duotone']);},
+      ()=>{S.fxMode=randFrom(['none','breathe','colourwave','noise','glowpulse','scanline','vignette','glitch','galaxy']);},
+    ];
+    randFrom(ops)();
+    S.convertDirty=true;
+  });
+
+regAuto('alterSpd','ALTER SPD','fx',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 15A7.5 7.5 0 0 1 16.5 15"/><path d="M10 14L15 9.5" stroke-width="2"/><circle cx="10" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.speedMult=0.3+Math.random()*2.5;
+    toast('SPD '+S.speedMult.toFixed(1)+'x');
+  });
+
+regAuto('tweakFx','TWEAK FX','fx',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h14M5 10h10M7 14h6"/></svg>`,
+  ()=>{
+    S.brightness=clamp(S.brightness+(Math.random()-0.5)*0.3,0.3,2);
+    S.contrast=clamp(S.contrast+(Math.random()-0.5)*0.4,0.3,2.5);
+    S.hue=(S.hue+(Math.random()-0.5)*40+360)%360;
+    S.convertDirty=true;
+  });
+
+regAuto('ditherCyc','DITHER CYC','fx',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="4" height="4" fill="currentColor" stroke="none"/><rect x="10" y="2" width="4" height="4" fill="currentColor" stroke="none"/><rect x="6" y="6" width="4" height="4" fill="currentColor" stroke="none"/><rect x="14" y="6" width="4" height="4" fill="currentColor" stroke="none"/><rect x="2" y="10" width="4" height="4" fill="currentColor" stroke="none"/><rect x="10" y="10" width="4" height="4" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.dither=S.dither==='fs'?'none':'fs';
+    S.convertDirty=true;
+    toast('DITHER '+(S.dither==='fs'?'ON':'OFF'));
+  });
+
+// ── MOTION ──────────────────────────────────────────────
+regAuto('mirror','MIRROR','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="10" y1="2" x2="10" y2="18" stroke-dasharray="2.5,2"/><polygon points="3,5.5 9.5,10 3,14.5"/><polygon points="17,5.5 10.5,10 17,14.5"/></svg>`,
+  ()=>{
+    const m=['none','h','v','hv','quad'];
+    S.mirror=m[(m.indexOf(S.mirror)+1)%m.length];
+    S.convertDirty=true;
+  });
+
+regAuto('invert','INVERT','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="15" height="15" rx="2"/><path d="M2.5 2.5H17.5V10H2.5Z" fill="currentColor" stroke="none"/><rect x="2.5" y="2.5" width="15" height="15" rx="2"/></svg>`,
+  ()=>{S.invert=!S.invert;S.convertDirty=true;});
+
+regAuto('zoomSnap','ZOOM SNAP','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="5.5"/><line x1="10" y1="1.5" x2="10" y2="4.5"/><line x1="10" y1="15.5" x2="10" y2="18.5"/><line x1="1.5" y1="10" x2="4.5" y2="10"/><line x1="15.5" y1="10" x2="18.5" y2="10"/></svg>`,
+  ()=>{
+    S.cols=randInt(40,130);
+    S.convertDirty=true;
+    toast('COLS: '+S.cols);
+  });
+
+regAuto('invFlash','INV FLASH','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L6.5 11H11L8.5 18L15.5 9H11Z" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.invert=true;S.convertDirty=true;
+    setTimeout(()=>{S.invert=false;S.convertDirty=true;},120+Math.random()*200);
+  });
+
+regAuto('spdRamp','SPEED RAMP','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17Q5 17 8 14Q12 9 17 3"/><path d="M3 17L17 17M3 17L3 3" opacity="0.3"/></svg>`,
+  ()=>{
+    const start=S.speedMult;
+    const end=0.2+Math.random()*3;
+    let p=0;
+    const iv=setInterval(()=>{
+      p+=0.05;S.speedMult=lerp(start,end,Math.min(p,1));
+      if(p>=1)clearInterval(iv);
+    },50);
+  });
+
+regAuto('overscan','OVERSCAN','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="1.5"/><path d="M1 6V3H4M16 3H19V6M19 14V17H16M4 17H1V14"/></svg>`,
+  ()=>{
+    S.overscan=S.overscan>0?0:0.15;
+    S.convertDirty=true;
+    toast(S.overscan>0?'OVERSCAN ON':'OVERSCAN OFF');
+  });
+
+regAuto('shatter','SHATTER','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="3,3 9.5,3 9.5,9.5 3,9.5" transform="translate(-0.8,-0.8)"/><polygon points="10.5,3 17,3 17,9.5 10.5,9.5" transform="translate(0.8,-0.8)"/><polygon points="3,10.5 9.5,10.5 9.5,17 3,17" transform="translate(-0.8,0.8)"/><polygon points="10.5,10.5 17,10.5 17,17 10.5,17" transform="translate(0.8,0.8)"/></svg>`,
+  ()=>{
+    // Rapid random brightness flashes
+    let n=0;
+    const iv=setInterval(()=>{
+      S.brightness=0.2+Math.random()*1.8;
+      S.contrast=0.5+Math.random()*2;
+      S.convertDirty=true;
+      if(++n>6){clearInterval(iv);S.brightness=1;S.contrast=1;S.convertDirty=true;}
+    },60);
+  });
+
+regAuto('scanlineFx','SCANLINE','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="16" height="16" rx="1.5"/><line x1="2" y1="6.5" x2="18" y2="6.5" opacity=".4"/><line x1="2" y1="10" x2="18" y2="10" stroke-width="2.5"/><line x1="2" y1="13.5" x2="18" y2="13.5" opacity=".4"/></svg>`,
+  ()=>{S.fxMode='scanline';toast('SCANLINE');});
+
+regAuto('vignetteFx','VIGNETTE','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="10" cy="10" rx="7.5" ry="7.5"/><ellipse cx="10" cy="10" rx="4.5" ry="4.5" opacity=".5"/><ellipse cx="10" cy="10" rx="2" ry="2" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{S.fxMode='vignette';toast('VIGNETTE');});
+
+regAuto('glitchFx','GLITCH','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="16" height="3" rx="0.5"/><rect x="4" y="8.5" width="12" height="3" rx="0.5" transform="translate(2,0)"/><rect x="1" y="14" width="14" height="3" rx="0.5" transform="translate(-1,0)"/></svg>`,
+  ()=>{S.fxMode='glitch';toast('GLITCH');});
+
+regAuto('galaxyFx','GALAXY','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3Q17 6 17 10Q17 14 10 17Q3 14 3 10Q3 6 10 3Z"/><path d="M10 6Q14 8 14 10Q14 12 10 14Q6 12 6 10Q6 8 10 6Z" opacity=".5"/><circle cx="10" cy="10" r="1.5" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{S.fxMode='galaxy';toast('GALAXY');});
+
+regAuto('charsetCyc','CHARSET CYC','motion',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5Q3 3 5.5 3H10"/><path d="M8.5 1.5L10 3 8.5 4.5"/><path d="M17 15Q17 17 14.5 17H10"/><path d="M11.5 15.5L10 17 11.5 18.5"/><rect x="3" y="9" width="4" height="5" rx="0.8" fill="currentColor" stroke="none" opacity=".7"/><rect x="9" y="9" width="4" height="5" rx="0.8" fill="currentColor" stroke="none" opacity=".4"/><rect x="14" y="9" width="3" height="5" rx="0.8" fill="currentColor" stroke="none" opacity=".2"/></svg>`,
+  ()=>{
+    const ks=Object.keys(CHARSETS);
+    const ci=ks.indexOf(S.charset);
+    S.charset=ks[(ci+1)%ks.length];
+    S.convertDirty=true;
+    toast(S.charset.toUpperCase());
+  });
+
+// ── COLOUR ──────────────────────────────────────────────
+regAuto('mainCol','MAIN COL','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.priColor=[randInt(0,255),randInt(0,255),randInt(0,255)];
+    if(S.colorMode==='full')S.colorMode='mono';
+    S.convertDirty=true;
+  });
+
+regAuto('col2','2ND COL','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5A7.5 7.5 0 0 1 10 17.5Z" fill="currentColor" stroke="none"/><line x1="10" y1="2.5" x2="10" y2="17.5"/></svg>`,
+  ()=>{
+    S.secColor=[randInt(0,255),randInt(0,255),randInt(0,255)];
+    if(S.colorMode!=='duotone')S.colorMode='duotone';
+    S.convertDirty=true;
+  });
+
+regAuto('randCol','RAND COL','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M7.2 7.5Q7.2 4.5 10 4.5Q12.8 4.5 12.8 7.5Q12.8 10.5 10 11.5L10 13.5"/><circle cx="10" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.priColor=[randInt(0,255),randInt(0,255),randInt(0,255)];
+    S.secColor=[randInt(0,255),randInt(0,255),randInt(0,255)];
+    S.colorMode=randFrom(['mono','duotone','hue']);
+    S.convertDirty=true;
+  });
+
+regAuto('hueShift','HUE SHIFT','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 2.5A7.5 7.5 0 0 1 17.5 10" fill="none" stroke-width="3"/><circle cx="10" cy="10" r="2" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    S.hue=(S.hue+randInt(30,90))%360;
+    S.convertDirty=true;
+  });
+
+regAuto('contrast','CONTRAST','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="5" width="3.5" height="10" rx="0.5" fill="currentColor" stroke="none"/><rect x="6.5" y="5" width="3.5" height="10" rx="0.5" fill="currentColor" stroke="none" opacity="0.65"/><rect x="11.5" y="5" width="3.5" height="10" rx="0.5" fill="currentColor" stroke="none" opacity="0.35"/><rect x="16.5" y="5" width="3.5" height="10" rx="0.5" fill="currentColor" stroke="none" opacity="0.12"/></svg>`,
+  ()=>{
+    S.contrast=S.contrast>1.3?0.7:2.0;
+    S.convertDirty=true;
+  });
+
+regAuto('colMode','COL MODE','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10L10 2.5A7.5 7.5 0 0 1 16.8 14.2Z" fill="currentColor" stroke="none" opacity="0.9"/><path d="M10 10L16.8 14.2A7.5 7.5 0 0 1 3.2 14.2Z" fill="currentColor" stroke="none" opacity="0.55"/><path d="M10 10L3.2 14.2A7.5 7.5 0 0 1 10 2.5Z" fill="currentColor" stroke="none" opacity="0.3"/><circle cx="10" cy="10" r="7.5"/></svg>`,
+  ()=>{
+    const modes=['full','mono','duotone','hue'];
+    S.colorMode=modes[(modes.indexOf(S.colorMode)+1)%modes.length];
+    S.convertDirty=true;
+    toast(S.colorMode.toUpperCase());
+  });
+
+regAuto('sepiaDrift','SEPIA DRIFT','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="14" rx="1"/><rect x="2" y="5" width="2" height="2" rx="0.4"/><rect x="2" y="9" width="2" height="2" rx="0.4"/><rect x="2" y="13" width="2" height="2" rx="0.4"/><rect x="16" y="5" width="2" height="2" rx="0.4"/><rect x="16" y="9" width="2" height="2" rx="0.4"/><rect x="16" y="13" width="2" height="2" rx="0.4"/></svg>`,
+  ()=>{
+    S.sepia=Math.random();
+    S.convertDirty=true;
+  });
+
+regAuto('physForce','PHYS FORCE','colour',
+  `<svg viewBox="0 0 20 20" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4L5 11.5A5 5 0 0 0 15 11.5L15 4"/><line x1="3" y1="4" x2="7" y2="4"/><line x1="13" y1="4" x2="17" y2="4"/><circle cx="5" cy="14" r="1.8" fill="currentColor" stroke="none"/><circle cx="15" cy="14" r="1.8" fill="currentColor" stroke="none"/></svg>`,
+  ()=>{
+    // Simulate force by sweeping hue + contrast
+    let phase=0;
+    const iv=setInterval(()=>{
+      S.hue=(S.hue+8)%360;
+      S.contrast=1+Math.sin(phase)*0.8;
+      S.convertDirty=true;
+      phase+=0.3;
+      if(phase>Math.PI*2)clearInterval(iv);
+    },40);
+  });
+
+// ═══════════════════════════════════════════════════════════
+// ABC SEQUENCER
+// ═══════════════════════════════════════════════════════════
+function tapEffect(id){
+  const slots=['A','B','C',null];
+  const cur=AUTO[id].slot;
+  const next=slots[(slots.indexOf(cur)+1)%slots.length];
+  // Remove from current slot
+  if(cur)S.slots[cur]=S.slots[cur].filter(x=>x!==id);
+  // Add to next
+  if(next){S.slots[next].push(id);AUTO[id].slot=next;}
+  else AUTO[id].slot=null;
+  updateAutoUI();
+}
+
+function abcToggle(slot){
+  if(S.running[slot]){abcStop(slot);}else{abcStart(slot);}
+}
+
+function abcStart(slot){
+  if(!S.slots[slot].length){toast('NO EFFECTS IN '+slot);return;}
+  S.running[slot]=true;
+  S.countdown[slot]=S.secs[slot];
+  abcTick(slot);
+  S.timers[slot]=setInterval(()=>abcTick(slot),1000);
+  updateAbcUI();
+}
+
+function abcStop(slot){
+  S.running[slot]=false;
+  clearInterval(S.timers[slot]);S.timers[slot]=null;
+  updateAbcUI();
+}
+
+function abcTick(slot){
+  S.countdown[slot]--;
+  if(S.countdown[slot]<=0){
+    abcFire(slot);
+    S.countdown[slot]=S.secs[slot];
+  }
+  updateAbcUI();
+}
+
+function abcFire(slot){
+  const effects=S.slots[slot];
+  if(!effects.length)return;
+  const id=randFrom(effects);
+  AUTO[id].fn();
+}
+
+function updateAbcUI(){
+  ['A','B','C'].forEach(slot=>{
+    const el=document.getElementById('abcSlot'+slot);
+    if(!el)return;
+    const count=S.slots[slot].length;
+    const running=S.running[slot];
+    el.querySelector('.slot-count').textContent=count+' effect'+(count!==1?'s':'');
+    el.querySelector('.slot-timer').textContent=
+      running?S.countdown[slot]+'s…':S.secs[slot]+'s';
+    el.querySelector('.abc-play').textContent=running?'■':'▶';
+    el.querySelector('.abc-play').classList.toggle('running',running);
+    // Status chips
+    const chip=document.getElementById('chip'+slot);
+    const names=S.slots[slot].slice(0,2).map(id=>AUTO[id]?.label||id);
+    chip.textContent=slot+': '+(names.length?names.join(' / '):'—');
+    chip.classList.toggle('active',count>0);
+  });
+}
+
+function updateAutoUI(){
+  // Update card slot highlights
+  Object.keys(AUTO).forEach(id=>{
+    const card=document.getElementById('card-'+id);
+    if(!card)return;
+    card.classList.remove('slot-a','slot-b','slot-c');
+    const s=AUTO[id].slot;
+    if(s==='A')card.classList.add('slot-a');
+    else if(s==='B')card.classList.add('slot-b');
+    else if(s==='C')card.classList.add('slot-c');
+  });
+  updateAbcUI();
+}
+
+// ═══════════════════════════════════════════════════════════
+// BUILD UI
+// ═══════════════════════════════════════════════════════════
+function buildAutoUI(){
+  // ABC slots
+  const abcRow=document.getElementById('abcRow');
+  const slotColors={A:'active-a',B:'active-b',C:'active-c'};
+  ['A','B','C'].forEach(slot=>{
+    const div=document.createElement('div');
+    div.className='abc-slot';div.id='abcSlot'+slot;
+    div.innerHTML=`
+      <div class="slot-letter">${slot}</div>
+      <div class="slot-count">0 effects</div>
+      <div class="timer-row">
+        <input type="range" min="1" max="60" value="${S.secs[slot]}" oninput="S.secs['${slot}']=+this.value;updateAbcUI();" style="flex:1">
+        <div class="abc-play" onclick="abcToggle('${slot}')">▶</div>
+      </div>
+      <div class="slot-timer">${S.secs[slot]}s</div>`;
+    abcRow.appendChild(div);
+  });
+
+  // Effect cards per category
+  ['fx','motion','colour'].forEach(cat=>{
+    const grid=document.getElementById('fxGrid-'+cat);
+    AUTO_ORDER[cat].forEach(id=>{
+      const a=AUTO[id];
+      const card=document.createElement('div');
+      card.className='fx-card';card.id='card-'+id;
+      card.innerHTML=`<span style="flex:1">${a.label}</span><span class="card-icon">${a.icon}</span>`;
+      card.onclick=()=>tapEffect(id);
+      grid.appendChild(card);
+    });
+  });
+}
+
+function buildCharsetUI(){
+  const grid=document.getElementById('charsetGrid');
+  Object.keys(CHARSETS).forEach(k=>{
+    const btn=document.createElement('button');
+    btn.className='cs-btn'+(S.charset===k?' active':'');
+    btn.textContent=k.toUpperCase();
+    btn.onclick=()=>{
+      S.charset=k;S.convertDirty=true;
+      grid.querySelectorAll('.cs-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function refreshFxUI(){
+  // Sync all range inputs and selects to current S state
+  const setRange=(label,val,pct)=>{
+    document.querySelectorAll('.ctrl-row').forEach(row=>{
+      const l=row.querySelector('label');
+      if(!l||l.textContent.trim()!==label)return;
+      const inp=row.querySelector('input[type=range]');
+      const vEl=row.querySelector('.val');
+      if(inp){inp.value=pct?Math.round(val*100):val;}
+      if(vEl){vEl.textContent=pct?(+val).toFixed(1):val;}
+    });
+  };
+  const setSelect=(label,val)=>{
+    document.querySelectorAll('.ctrl-row').forEach(row=>{
+      const l=row.querySelector('label');
+      if(!l||l.textContent.trim()!==label)return;
+      const sel=row.querySelector('select');
+      if(sel)sel.value=val;
+    });
+  };
+  setRange('BRIGHT', S.brightness, true);
+  setRange('CONTRAST', S.contrast, true);
+  setRange('DENSITY', S.density, true);
+  setRange('HUE', S.hue, false);
+  setRange('COLS', S.cols, false);
+  setRange('SPEED', S.speedMult, true);
+  setSelect('FX', S.fxMode);
+  setSelect('MIRROR', S.mirror);
+  setSelect('MODE', S.colorMode);
+  setSelect('DITHER', S.dither);
+  // Charset buttons
+  document.querySelectorAll('.cs-btn').forEach(b=>{
+    b.classList.toggle('active', b.textContent.toLowerCase()===S.charset);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// TAB / PANEL MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+let _activeTab=null;
+
+function openTab(tab){
+  const isLandscape=window.matchMedia('(orientation:landscape)').matches;
+  if(isLandscape){
+    document.querySelectorAll('.sheet').forEach(s=>{s.classList.remove('ls-active');});
+    const sh=document.getElementById('sh-'+tab);
+    if(sh)sh.classList.add('ls-active');
+    document.querySelectorAll('#lsNav .lnb').forEach(b=>b.classList.remove('active'));
+    document.querySelector(`#lsNav .lnb[data-tab="${tab}"]`)?.classList.add('active');
+  } else {
+    // Portrait: panels always visible, just switch active
+    document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));
+    const sh=document.getElementById('sh-'+tab);
+    if(sh)sh.classList.add('open');
+    _activeTab=tab;
+  }
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.querySelector(`.nb[data-tab="${tab}"]`)?.classList.add('active');
+}
+
+function closeSheet(){
+  // Portrait: always keep something open — re-open input
+  if(!window.matchMedia('(orientation:landscape)').matches){
+    openTab(_activeTab||'input');return;
+  }
+  document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('ls-active'));
+  _activeTab=null;
+}
+
+// ═══════════════════════════════════════════════════════════
+// BUILD EFFECTS UI (EFX tab)
+// ═══════════════════════════════════════════════════════════
+function buildEffectsUI(){
+  // Animation FX mode cards
+  const animModes=[
+    {id:'none',label:'NONE'},
+    {id:'breathe',label:'BREATHE'},
+    {id:'colourwave',label:'COL WAVE'},
+    {id:'noise',label:'NOISE'},
+    {id:'glowpulse',label:'GLOW'},
+    {id:'chromatic',label:'CHROMATIC'},
+    {id:'scanline',label:'SCANLINE'},
+    {id:'vignette',label:'VIGNETTE'},
+    {id:'glitch',label:'GLITCH'},
+    {id:'galaxy',label:'GALAXY'},
+  ];
+  const animGrid=document.getElementById('effGrid-anim');
+  animModes.forEach(m=>{
+    const c=document.createElement('div');
+    c.className='eff-card'+(S.fxMode===m.id?' eff-active':'');
+    c.id='effc-anim-'+m.id;c.textContent=m.label;
+    c.onclick=()=>{
+      S.fxMode=m.id;
+      animGrid.querySelectorAll('.eff-card').forEach(x=>x.classList.remove('eff-active'));
+      c.classList.add('eff-active');
+    };
+    animGrid.appendChild(c);
+  });
+
+  // Mirror cards
+  const mirrorModes=[
+    {id:'none',label:'NO MIRROR'},
+    {id:'h',label:'HORIZ'},
+    {id:'v',label:'VERT'},
+    {id:'hv',label:'BOTH'},
+    {id:'quad',label:'QUAD'},
+  ];
+  const mirrorGrid=document.getElementById('effGrid-mirror');
+  mirrorModes.forEach(m=>{
+    const c=document.createElement('div');
+    c.className='eff-card'+(S.mirror===m.id?' eff-active':'');
+    c.id='effc-mirror-'+m.id;c.textContent=m.label;
+    c.onclick=()=>{
+      S.mirror=m.id;S.convertDirty=true;
+      mirrorGrid.querySelectorAll('.eff-card').forEach(x=>x.classList.remove('eff-active'));
+      c.classList.add('eff-active');
+    };
+    mirrorGrid.appendChild(c);
+  });
+
+  // Colour mode cards
+  const colModes=[
+    {id:'full',label:'FULL COL'},
+    {id:'mono',label:'MONO'},
+    {id:'duotone',label:'DUOTONE'},
+    {id:'hue',label:'HUE MAP'},
+  ];
+  const colGrid=document.getElementById('effGrid-colmode');
+  colModes.forEach(m=>{
+    const c=document.createElement('div');
+    c.className='eff-card'+(S.colorMode===m.id?' eff-active':'');
+    c.id='effc-col-'+m.id;c.textContent=m.label;
+    c.onclick=()=>{
+      S.colorMode=m.id;S.convertDirty=true;
+      colGrid.querySelectorAll('.eff-card').forEach(x=>x.classList.remove('eff-active'));
+      c.classList.add('eff-active');
+    };
+    colGrid.appendChild(c);
+  });
+
+  // Misc toggles
+  const miscGrid=document.getElementById('effGrid-misc');
+  // Invert
+  const invCard=document.createElement('div');
+  invCard.className='eff-card'+(S.invert?' eff-active':'');
+  invCard.id='effc-invert';invCard.textContent='INVERT';
+  invCard.onclick=()=>{
+    S.invert=!S.invert;S.convertDirty=true;
+    invCard.classList.toggle('eff-active',S.invert);
+  };
+  miscGrid.appendChild(invCard);
+  // Overscan
+  const osCard=document.createElement('div');
+  osCard.className='eff-card'+(S.overscan>0?' eff-active':'');
+  osCard.id='effc-overscan';osCard.textContent='OVERSCAN';
+  osCard.onclick=()=>{
+    S.overscan=S.overscan>0?0:0.15;S.convertDirty=true;
+    osCard.classList.toggle('eff-active',S.overscan>0);
+  };
+  miscGrid.appendChild(osCard);
+  // Edge detect
+  const edgeCard=document.createElement('div');
+  edgeCard.className='eff-card'+(S.edgeMode?' eff-active':'');
+  edgeCard.id='effc-edge';edgeCard.textContent='EDGE';
+  edgeCard.onclick=()=>{
+    S.edgeMode=!S.edgeMode;S.convertDirty=true;
+    edgeCard.classList.toggle('eff-active',S.edgeMode);
+  };
+  miscGrid.appendChild(edgeCard);
+  // Dither
+  const ditherCard=document.createElement('div');
+  ditherCard.className='eff-card'+(S.dither==='fs'?' eff-active':'');
+  ditherCard.id='effc-dither';ditherCard.textContent='DITHER';
+  ditherCard.onclick=()=>{
+    S.dither=S.dither==='fs'?'none':'fs';S.convertDirty=true;
+    ditherCard.classList.toggle('eff-active',S.dither==='fs');
+  };
+  miscGrid.appendChild(ditherCard);
+}
+
+// ═══════════════════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════════════════
+function setTheme(name,btn){
+  document.body.className=name==='void'?'':'th-'+name;
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  localStorage.setItem('ascii-m-theme',name);
+}
+
+function setFps(fps,btn){
+  S.fps=fps;
+  document.querySelectorAll('.fps-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('fpsDisplay').textContent=fps+'fps';
+}
+
+// ═══════════════════════════════════════════════════════════
+// FULLSCREEN
+// ═══════════════════════════════════════════════════════════
+document.getElementById('btnFullscreen').onclick=()=>{
+  if(!document.fullscreenElement){
+    document.documentElement.requestFullscreen?.()
+    ||(document.documentElement.webkitRequestFullscreen?.());
+  } else {
+    document.exitFullscreen?.()
+    ||(document.webkitExitFullscreen?.());
+  }
+};
+
+// ═══════════════════════════════════════════════════════════
+// NAV WIRING
+// ═══════════════════════════════════════════════════════════
+document.querySelectorAll('.nb,.lnb').forEach(btn=>{
+  btn.addEventListener('click',()=>openTab(btn.dataset.tab));
+});
+
+// ═══════════════════════════════════════════════════════════
+// ORIENTATION
+// ═══════════════════════════════════════════════════════════
+function handleOrientation(){
+  const landscape=window.matchMedia('(orientation:landscape)').matches;
+  if(landscape){
+    // Remove portrait open class, apply landscape active class
+    document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open'));
+    if(!document.querySelector('.sheet.ls-active')){
+      openTab(_activeTab||'input');
+    }
+  } else {
+    // Remove landscape classes, restore portrait active panel
+    document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('ls-active'));
+    openTab(_activeTab||'input');
+  }
+  resizeDisplay();
+}
+window.addEventListener('resize',()=>{resizeDisplay();handleOrientation();});
+screen.orientation?.addEventListener('change',()=>{handleOrientation();});
+
+// ═══════════════════════════════════════════════════════════
+// PWA MANIFEST (blob trick for single-file)
+// ═══════════════════════════════════════════════════════════
+(()=>{
+  const manifest={
+    name:'ASCII ART',short_name:'ASCII',
+    theme_color:'#00050f',background_color:'#00050f',
+    display:'fullscreen',orientation:'any',start_url:'.',
+    icons:[{
+      src:`data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%2300050f'/><text y='70' x='10' font-size='70' font-family='monospace' fill='%2344aaff'>A</text></svg>`,
+      sizes:'512x512',type:'image/svg+xml'
+    }]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  document.getElementById('pwa-manifest').href=URL.createObjectURL(blob);
+})();
+
+// ═══════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════
+window.addEventListener('DOMContentLoaded',()=>{
+  resizeDisplay();
+  buildAutoUI();
+  buildCharsetUI();
+  buildEffectsUI();
+  updateAbcUI();
+
+  // Open INPUT tab immediately (portrait always shows a panel)
+  openTab('input');
+  handleOrientation();
+
+  // Restore theme
+  const th=localStorage.getItem('ascii-m-theme');
+  if(th)setTheme(th);
+
+  // Fullscreen button: hide on iOS standalone (already fullscreen)
+  const isStandalone=window.navigator.standalone||window.matchMedia('(display-mode: fullscreen)').matches;
+  if(isStandalone){
+    document.getElementById('btnFullscreen').style.display='none';
+  }
+
+  // Start loop
+  requestAnimationFrame(tick);
+});
+</script>
+</body>
+</html>
